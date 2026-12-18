@@ -26,9 +26,9 @@ export async function createActivity(input: unknown) {
     !type.trim() ||
     typeof minutes !== 'number' ||
     !Number.isFinite(minutes) ||
-    minutes <= 0
+    minutes < 1
   ) {
-    throw badRequest('A valid user, team, activity type, and positive duration are required');
+    throw badRequest('A valid user, team, activity type, and duration of at least one minute are required');
   }
 
   const [user, team] = await Promise.all([User.exists({ _id: userId }), Team.exists({ _id: teamId })]);
@@ -66,7 +66,7 @@ export async function createTeam(input: unknown) {
     throw badRequest('A team name, mascot, and valid member IDs are required');
   }
 
-  const memberIds = members;
+  const memberIds = [...new Set(members.map((member) => new Types.ObjectId(member).toString()))];
   const existingMembers = await User.countDocuments({ _id: { $in: memberIds } });
   if (existingMembers !== memberIds.length) {
     throw Object.assign(new Error('One or more team members were not found'), { status: 404 });
